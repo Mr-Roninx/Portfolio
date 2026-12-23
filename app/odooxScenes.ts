@@ -46,7 +46,7 @@ function robot(): Formation {
   const orange = rgb("#ff5a1f");
   return {
     bg: "#6fc0f2", yaw: 0.2, pitch: 0.3, half: [5, 3], floor: -1.6, sway: 0.22,
-    frame: { x: 0.03, y: -0.1, w: 0.86, h: 0.66 }, phone: { x: 0, y: 0.19, w: 0.98, h: 0.42 },
+    frame: { x: 0.03, y: -0.1, w: 0.86, h: 0.66 }, phone: { x: 0, y: 0.19, w: 0.78, h: 0.42 },
     write(i, t, o) {
       pose(t);
       if (i < A) {

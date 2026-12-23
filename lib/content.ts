@@ -34,7 +34,7 @@ export const projects: Project[] = [
       "Reached 75.21% balanced accuracy and 0.923 macro-AUC on the HAM10000 benchmark, with 88.4% Pointing Game saliency alignment.",
     ],
     stack: ["SwinV2 Transformer", "Fuzzy logic", "Grad-CAM++", "Evidential deep learning", "PyTorch", "OpenCV"],
-    link: { href: "https://github.com/Mr-Roninx/NS-SkinNet", label: "View NS-SkinNet code" },
+    link: { href: "https://github.com/Mr-Roninx/NS-SkinNet", label: "View the code" },
   },
   {
     id: "ctrl",

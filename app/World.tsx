@@ -17,7 +17,7 @@ const custom: Record<string, () => Formation> = { ...heroes, ...abouts, ...odoox
 
 const RIGHT: Frame = { x: 0.195, y: 0, w: 0.6, h: 0.84 };
 const ABOVE: Frame = { x: 0, y: 0.24, w: 1.04, h: 0.44 };
-const SIDE: Frame = { x: 0.245, y: -0.05, w: 0.47, h: 0.74 }; // phones held sideways; same rule as in heroes.css
+const SIDE: Frame = { x: 0.26, y: -0.05, w: 0.43, h: 0.72 }; // phones held sideways; same rule as in heroes.css
 
 // On wide screens these models fill the space their words leave free, whatever the window size.
 // A selector means "stop at that text"; a number is a margin in pixels.
@@ -69,7 +69,7 @@ export default function World() {
     const bg = new THREE.Color();
     scene.background = bg;
 
-    const camera = new THREE.PerspectiveCamera(30, 1, 1, 80);
+    const camera = new THREE.PerspectiveCamera(30, 1, 1, 220);
     const key = new THREE.DirectionalLight("#fff1de", 2.5);
     key.castShadow = true;
     Object.assign(key.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 40 });
@@ -103,7 +103,7 @@ export default function World() {
     const m = mesh.instanceMatrix.array as Float32Array, col = mesh.instanceColor.array as Float32Array;
     for (let i = 0; i < COUNT; i++) m[i * 16 + 15] = 1;
 
-    let tops: number[] = [], vh = 1, wide = true, side = false, pos = -1, time = 3, last = 0, raf = 0;
+    let tops: number[] = [], vh = 1, wide = true, side = false, pos = -1, time = 3, last = 0, raf = 0, live = -1;
     const pointer = { x: 0.2, y: 0.1 }, aim = { x: 0.2, y: 0.1 };
     const cA = new THREE.Color(), cB = new THREE.Color();
 
@@ -123,14 +123,27 @@ export default function World() {
         if (a.bottom) b = typeof a.bottom === "number" ? H - a.bottom : Math.min(...rects(a.bottom).map((x) => x.top)) - copy.top - GAP;
       } else if (side) { areas[n] = undefined; return; }
       else {
-        b = copy.top - s.getBoundingClientRect().top - GAP;
+        b = s.querySelector(".copy > *")!.getBoundingClientRect().top - copy.top - GAP;
+        if (b - HEADER > 230) t = 104; // clear of the pause button
         const w = Math.min(1.17, (forms[n].phone ?? ABOVE).w) * W;
         l = (W - w) / 2; r = l + w;
       }
       const w = Math.max(r - l, 120), h = Math.max(b - t, 90);
       areas[n] = { x: (l + w / 2) / W - 0.5, y: 0.5 - (t + h / 2) / H, w: w / W, h: h / H };
     };
-    const layout = () => { tops = sections.map((s) => s.getBoundingClientRect().top + scrollY); sections.forEach(measure); };
+    // Phones: every section is one screen that stays put while the blocks change. Text that is
+    // taller than the screen (small phones, large type) scrolls by the extra amount first.
+    const root = document.documentElement, extra = sections.map(() => 0);
+    const stack = () => {
+      root.toggleAttribute("data-stage", !wide);
+      sections.forEach((s, n) => {
+        if (s.querySelector("details[open]")) return;
+        const copy = s.querySelector<HTMLElement>(".copy")!;
+        extra[n] = wide ? 0 : Math.max(0, copy.offsetHeight - parseFloat(getComputedStyle(copy).minHeight));
+        s.style.setProperty("--extra", `${extra[n]}px`);
+      });
+    };
+    const layout = () => { stack(); tops = sections.map((s) => s.getBoundingClientRect().top + scrollY); sections.forEach(measure); };
     const size = () => {
       const w = canvas.clientWidth, h = canvas.clientHeight;
       if (!w || !h) return;
@@ -150,13 +163,16 @@ export default function World() {
     const goal = () => {
       const y = scrollY;
       let k = 0;
-      while (k < tops.length - 1 && y >= tops[k + 1] - vh * 0.15) k++;
+      const from = wide ? -0.95 : -0.25, to = wide ? -0.15 : 0.25;
+      while (k < tops.length - 1 && y >= tops[k + 1] + vh * to) k++;
       if (k >= tops.length - 1) return k;
-      return k + clamp((y - (tops[k + 1] - vh * 0.95)) / (vh * 0.8));
+      return k + clamp((y - (tops[k + 1] + vh * from)) / (vh * (to - from)));
     };
 
     // Distance at which a model fills its free area: right of the text, or the top half on phones.
-    const frameOf = (f: Formation) => areas[forms.indexOf(f)] ?? (wide ? f.frame ?? RIGHT : side ? SIDE : f.phone ?? ABOVE);
+    // OdooX's conveyor reaches past its frame, so it asks for a narrower one on phones.
+    const sideOf = (f: Formation): Frame => { const w = SIDE.w * Math.min(1, (f.phone ?? ABOVE).w); return { ...SIDE, w, x: SIDE.x + (SIDE.w - w) / 2 }; };
+    const frameOf = (f: Formation) => areas[forms.indexOf(f)] ?? (wide ? f.frame ?? RIGHT : side ? sideOf(f) : f.phone ?? ABOVE);
     const fit = (f: Formation) => {
       const tan = Math.tan((camera.fov * Math.PI) / 360), box = frameOf(f);
       return Math.max(f.half[0] / (tan * camera.aspect * box.w), f.half[1] / (tan * box.h));
@@ -189,8 +205,8 @@ export default function World() {
       const yaw = mix(A.yaw, B.yaw) + pointer.x * mix(A.sway ?? 0.14, B.sway ?? 0.14), pitch = mix(A.pitch, B.pitch) - pointer.y * 0.07;
       const d = mix(fit(A), fit(B));
       const W = canvas.clientWidth, H = canvas.clientHeight, fa = frameOf(A), fb = frameOf(B);
-      // On upright phones the model scrolls with its section, so words never slide over it.
-      const drift = (n: number) => (wide || side ? 0 : Math.max(-1.2, Math.min(1.2, (scrollY - tops[Math.min(n, tops.length - 1)]) / H)));
+      // Where the text has to scroll on an upright phone, its model goes with it.
+      const drift = (n: number) => (side || !extra[n] ? 0 : Math.min(extra[n], Math.max(0, scrollY - tops[n])) / H);
       camera.setViewOffset(W, H, -W * mix(fa.x, fb.x), H * mix(fa.y + drift(k), fb.y + drift(k + 1)), W, H);
       camera.position.set(Math.sin(yaw) * Math.cos(pitch) * d, Math.sin(pitch) * d, Math.cos(yaw) * Math.cos(pitch) * d);
       camera.lookAt(0, 0, 0);
@@ -202,11 +218,18 @@ export default function World() {
       const light = 0.2126 * bg.r + 0.7152 * bg.g + 0.0722 * bg.b > 0.15;
       document.documentElement.style.setProperty("--fg", light ? "#1c0d08" : "#f3f0e9");
       renderer.render(scene, camera);
+      const now = Math.round(pos);
+      if (now !== live) {
+        sections[live]?.removeAttribute("data-live");
+        if (!wide) sections[live]?.querySelector("details[open]")?.removeAttribute("open");
+        sections[now].setAttribute("data-live", "");
+        live = now;
+      }
       // Each section learns how far it has been left, and labels follow their point on the model.
       for (const n of [k - 1, k, k + 1]) {
         if (!sections[n]) continue;
-        sections[n].style.setProperty("--leave", String(clamp((pos - n) * 3)));
-        sections[n].style.setProperty("--enter", String(clamp(1 - (n - pos) * 4)));
+        sections[n].style.setProperty("--leave", String(clamp((pos - n) * (wide ? 3 : 2.4))));
+        sections[n].style.setProperty("--enter", String(clamp(1 - (n - pos) * (wide ? 4 : 2.2))));
         if (Math.abs(pos - n) < 1) forms[n].pins?.forEach((p, j) => {
           spot.set(...p).project(camera);
           pins[n][j]?.style.setProperty("--x", `${((spot.x + 1) / 2) * W}px`);
@@ -241,6 +264,20 @@ export default function World() {
       aim.x = (e.clientX / innerWidth) * 2 - 1;
       aim.y = 1 - (e.clientY / innerHeight) * 2;
     };
+    // Phones: tapping outside an open panel, or Escape, closes it.
+    const shut = (e: Event) => {
+      if (wide || (e instanceof KeyboardEvent && e.key !== "Escape")) return;
+      const open = document.querySelector("details[open]");
+      if (open && (e.type === "keydown" || !open.contains(e.target as Node))) open.removeAttribute("open");
+    };
+    // Tabbing to a link brings its section on stage.
+    const reach = (e: FocusEvent) => {
+      const s = (e.target as HTMLElement).closest<HTMLElement>("[data-scene]");
+      if (!wide && s && !s.hasAttribute("data-live")) s.scrollIntoView();
+    };
+    document.addEventListener("click", shut);
+    document.addEventListener("keydown", shut);
+    document.addEventListener("focusin", reach);
     const ro = new ResizeObserver(size);
     ro.observe(canvas);
     const content = new ResizeObserver(() => { layout(); kick(); });
@@ -249,11 +286,15 @@ export default function World() {
     addEventListener("pointermove", move, { passive: true });
     still.addEventListener("change", kick);
     size();
+    if (!wide && location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: "instant" });
     document.fonts.ready.then(() => { if (raf !== -1) { layout(); kick(); } });
     return () => {
       cancelAnimationFrame(raf);
       raf = -1;
       ro.disconnect(); content.disconnect();
+      document.removeEventListener("click", shut);
+      document.removeEventListener("keydown", shut);
+      document.removeEventListener("focusin", reach);
       removeEventListener("scroll", kick);
       removeEventListener("pointermove", move);
       still.removeEventListener("change", kick);

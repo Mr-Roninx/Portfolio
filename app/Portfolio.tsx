@@ -48,14 +48,14 @@ function FactList({ facts }: { facts: Facts }) {
 function Links({ id }: { id: ProjectId }) {
   const p = project(id);
   return (
-    <>
+    <div className="links">
       {p.link && <a className="btn" href={p.link.href}>{p.link.label}</a>}
       <details>
         <summary>How it works</summary>
         <ul>{p.points.map((x) => <li key={x}>{x}</li>)}</ul>
         <p>Built with {p.stack.join(", ")}.</p>
       </details>
-    </>
+    </div>
   );
 }
 
@@ -128,7 +128,7 @@ function RoleText({ role, line }: { role: (typeof roles)[number]; line?: string 
       <h2>{role.title}</h2>
       <p className="job"><strong>{role.company}</strong>{role.dates}</p>
       {line && <p className="lead">{line}</p>}
-      <details><summary>{role.to ? "What I did" : "What I do"}</summary><ul>{role.points.map((p) => <li key={p}>{p}</li>)}</ul></details>
+      <div className="links"><details><summary>{role.to ? "What I did" : "What I do"}</summary><ul>{role.points.map((p) => <li key={p}>{p}</li>)}</ul></details></div>
     </>
   );
 }
