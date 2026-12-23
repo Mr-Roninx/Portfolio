@@ -1,0 +1,10 @@
+node_modules
+.next
+.taste-skill
+next-env.d.ts
+*.tsbuildinfo
+.vercel
+.env*
+# Local only: earlier design options, and the original of public/Sanjay_N_Resume.pdf
+/archive
+/Sanjay_N_Resume.pdf
