@@ -48,7 +48,7 @@ export const projects: Project[] = [
       "Decides in under 50 ms. The language model stays off the payment path and only helps with compliance reports.",
     ],
     stack: ["Bayesian calibration", "Knapsack optimization", "SHA-256 ledger", "Policy gate", "PostgreSQL"],
-    link: { href: "https://ctrl-power.vercel.app", label: "Open CTRL" },
+    link: { href: "https://ctrl-recovery.vercel.app", label: "Open CTRL" },
   },
   {
     id: "odoox",
@@ -74,6 +74,7 @@ export const projects: Project[] = [
       "Tested on real monorepos: 2,200+ files and 18,000+ graph nodes, synced in under 50 ms on save.",
     ],
     stack: ["TypeScript", "React", "SQLite", "Node.js", "MCP"],
+    link: { href: "https://esc-engine.vercel.app", label: "Open Esc" },
   },
 ];
 

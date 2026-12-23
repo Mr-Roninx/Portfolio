@@ -30,7 +30,7 @@ function Actions() {
     </div>
   );
 }
-const pitch = "I build AI agents, retrieval and computer vision into working products.";
+const pitch = "I build AI agents and computer vision into working products.";
 
 const stages = [["Model", "Make sense of raw data"], ["Services", "Give it structure and rules"], ["Interface", "Make it easy to use"]];
 
